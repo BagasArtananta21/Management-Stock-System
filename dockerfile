@@ -2,7 +2,7 @@ FROM python:3.11.8-slim-bullseye As builder
 
 RUN apt-get update -y
 RUN apt-get upgrade -y
-RUN apt-get install -y
+RUN apt-get install -y libpq-dev gcc
 
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
@@ -24,4 +24,4 @@ ENV CLOUD_APPS CLOUD_RUN
 
 WORKDIR /pythonproject
 COPY . ./
-CMD . /opt/venv/bin/activate && exec gunicorn --worker-class eventlet --bind 0.0.0.0:8000 --workers 1 -t 4 main:app
+CMD . /opt/venv/bin/activate && exec gunicorn --worker-class eventlet --bind 0.0.0.0:8080 --workers 1 -t 4 main:app
