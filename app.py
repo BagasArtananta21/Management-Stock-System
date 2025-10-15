@@ -1,28 +1,47 @@
-from flask import Flask, render_template, request, jsonify, session, flash, redirect, url_for
+from flask import Flask, render_template, request, jsonify, session, flash, redirect, url_for, make_response, g
 from common.mongo_connection import MongoConnection
-from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_PRODUCT, MONGO_COLLECTION_USERS  
+from common.session_manager import SessionManager
+from common.loginmanager import authenticate_user
+from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_AUTH_DATABASE, MONGO_COLLECTION_PRODUCT, MONGO_COLLECTION_USERS
+from bson import ObjectId
+
 
 app = Flask(__name__)
 app.secret_key = 'demo_session_kapita'
-mongo = MongoConnection(MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME)
+mongo = MongoConnection(
+    connection_string=MONGO_CONNECTION_STRING,
+    db_name=MONGO_DATABASE_NAME
+)
 
-users = {
-    "admin": {'password': 'admin123', 'role': 'admin'},
-    "staff": {'password': 'staff123', 'role': 'staff'}
-}
+auth_mongo = MongoConnection(
+    connection_string=MONGO_CONNECTION_STRING,
+    db_name=MONGO_AUTH_DATABASE
+)
+
+session_manager = SessionManager()
 
 def check_login():
-    if 'username' not in session:
+    token = request.cookies.get('token')
+    if not token:
+        print("Tidak ada token")
         return redirect(url_for('login'))
+    
+    session_data = session_manager.verify_token(token)
+    if not session_data:
+        print("Token tidak valid")
+        response = make_response(redirect(url_for('login')))
+        response.set_cookie('token', '', expires=0)
+        return response
+
+    g.user = session_data    
     return None
 
 def check_admin():
     login_check = check_login()
     if login_check:
         return login_check
-    
-    if session.get('role') != 'admin':
-        return jsonify({'message': 'Admin access required.'}), 403
+    if g.user.get('role') != 'admin':
+        return jsonify({'error': 'Butuh akses admin!'}), 403
     return None
 
 @app.route('/')
@@ -30,28 +49,35 @@ def index():
     auth_check = check_login()
     if auth_check:
         return auth_check
-    return render_template('index.html', username=session['username'], role=session['role'])
+    return render_template('index.html', username=g.user['username'], role=g.user['role'])
 
-@app.route('/login', methods=['GET', 'POST'])
+@app.route("/login", methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
-        user = users.get(username)
-        if user and user['password'] == password:
-            session['username'] = username
-            session['role'] = user['role']
-            flash('Login successful!', 'success')
-            return redirect(url_for('index'))
+
+        user = authenticate_user(username, password)
+        print(user)
+
+        if user:
+            token = session_manager.generate_token(**user)
+            response = make_response(redirect(url_for('index')))
+            response.set_cookie('token', token)
+            return response
         else:
-            flash('Invalid username or password.', 'danger')
+            flash('Username atau password salah!', 'error')
     return render_template('login.html')
 
 @app.route('/logout')
 def logout():
-    session.clear()
-    flash('Logout successful!', 'success')
-    return redirect(url_for('login'))
+    flash('Logout berhasil!', 'success')
+    token = request.cookies.get('token')
+    if token:
+        session_manager.remove_token(token)
+    resp = make_response(redirect(url_for('login')))
+    resp.delete_cookie('token')
+    return resp
 
 @app.route('/api/products', methods=['GET'])
 def get_products():

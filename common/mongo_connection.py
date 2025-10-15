@@ -48,6 +48,28 @@ class MongoConnection:
                 print(f"error insert: {e}")
         
         return result 
+    
+    def update(self, collection, query, data, multi=False):
+        result = {'status': False, 'message': 'Terjadi kesalahan saat memperbarui data'}
+        try:
+            update_result = self.db[collection].update_one(query, data) if not multi else self.db[collection].update_many(query, data)
+            if update_result.modified_count > 0 or update_result.matched_count > 0:
+                result['status'] = True
+                result['message'] = f'Berhasil memperbarui {update_result.modified_count} data.'
+        except Exception as e:
+            print(f"Error update data: {e}")
+        return result
+
+    def delete(self, collection, query):
+        result = {'status': False, 'message': 'Gagal menghapus data atau data tidak ditemukan.'}
+        try:
+            delete_result = self.db[collection].delete_one(query)
+            if delete_result.deleted_count > 0:
+                result['status'] = True
+                result['message'] = 'Berhasil menghapus data.'
+        except Exception as e:
+            print(f"Error delete data: {e}")
+        return result
           
 if __name__ == "__main__":
     MONGODB_CONNECTION_STRING = "mongodb+srv://672023163:bagas@kapita-selekta.fco6lhl.mongodb.net/?retryWrites=true&w=majority&appName=Kapita-Selekta"

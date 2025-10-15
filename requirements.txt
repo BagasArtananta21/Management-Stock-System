@@ -2,3 +2,5 @@ flask
 gunicorn
 eventlet
 pymongo
+pyJwt
+bcrypt
