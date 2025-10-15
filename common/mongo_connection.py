@@ -1,3 +1,14 @@
+"""
+mongo_connection.py
+--------------------------------
+modul untuk mengelola koneksi dan operasi dasar pada MongoDB (CRUD)
+fungsi:
+- find(collection, query, project={}, limit=0, sort={}, multi=False): mengambil data dari koleksi MongoDB berdasarkan query yang diberikan
+- insert(collection, data): menambahkan data baru ke dalam koleksi MongoDB
+- update(collection, query, data, multi=False): memperbarui data dalam koleksi MongoDB berdasarkan query yang diberikan
+- delete(collection, query): menghapus data dari koleksi MongoDB berdasarkan query yang diberikan
+"""
+
 from pymongo import MongoClient
 
 class MongoConnection:
@@ -18,6 +29,15 @@ class MongoConnection:
             print(f"Gagal connect ke mongoDB : {e}")
     
     def find(self, collection, query, project={}, limit=0, sort={}, multi=False):
+        """
+        Args:
+        - collection (str): nama koleksi MongoDB yang akan diakses
+        - query (dict): query untuk mencari data
+        - project (dict, optional): proyeksi untuk menentukan field yang akan dikembalikan. Default adalah {} (mengembalikan semua field)
+        - limit (int, optional): batas jumlah dokumen yang akan dikembalikan. Default adalah 0 (tidak ada batas)
+        - sort (dict, optional): urutan pengembalian dokumen. Default adalah {} (tidak ada urutan khusus)
+        - multi (bool, optional): jika True, mengembalikan banyak dokumen, jika False mengembalikan satu dokumen. Default adalah False
+        """
         result = {'status': False, 'data' : None, 'message': "Terjadi gagal mengambil data"}
         try:
             if multi == True:
@@ -37,6 +57,13 @@ class MongoConnection:
         return result
 
     def insert(self, collection, data):
+        """
+        Args:
+        - collection (str): nama koleksi MongoDB yang akan diakses
+        - data (dict): data yang akan ditambahkan ke dalam koleksi
+        Returns:
+        - result (dict): hasil operasi insert dengan status, data (inserted_id), dan message
+        """
         result = {'status': False, 'data' : None, 'message': "Terjadi gagal menambahkan data"}
         try:
             insert = self.db[collection].insert_one(data)
@@ -50,6 +77,15 @@ class MongoConnection:
         return result 
     
     def update(self, collection, query, data, multi=False):
+        """
+        Args:
+        - collection (str): nama koleksi MongoDB yang akan diakses
+        - query (dict): query untuk mencari data yang akan diperbarui
+        - data (dict): data baru yang akan digunakan untuk memperbarui data yang ditemukan
+        - multi (bool, optional): jika True, memperbarui banyak dokumen, jika False memperbarui satu dokumen. Default adalah False
+        Returns:
+        - result (dict): hasil operasi update dengan status dan message
+        """
         result = {'status': False, 'message': 'Terjadi kesalahan saat memperbarui data'}
         try:
             update_result = self.db[collection].update_one(query, data) if not multi else self.db[collection].update_many(query, data)
@@ -61,6 +97,13 @@ class MongoConnection:
         return result
 
     def delete(self, collection, query):
+        """
+        Args:
+        - collection (str): nama koleksi MongoDB yang akan diakses
+        - query (dict): query untuk mencari data yang akan dihapus
+        Returns:
+        - result (dict): hasil operasi delete dengan status dan message
+        """
         result = {'status': False, 'message': 'Gagal menghapus data atau data tidak ditemukan.'}
         try:
             delete_result = self.db[collection].delete_one(query)

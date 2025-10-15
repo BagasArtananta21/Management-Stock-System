@@ -21,6 +21,13 @@ auth_mongo = MongoConnection(
 session_manager = SessionManager()
 
 def check_login():
+    """
+    Memeriksa apakah pengguna sudah login dengan memverifikasi token dari cookie.
+    Jika token tidak ada atau tidak valid, pengguna akan diarahkan ke halaman login.
+    Jika token valid, informasi pengguna disimpan di objek `g` untuk digunakan di route berikutnya.
+    Returns:
+    - None jika pengguna sudah login dan token valid
+    """
     token = request.cookies.get('token')
     if not token:
         print("Tidak ada token")
@@ -37,6 +44,13 @@ def check_login():
     return None
 
 def check_admin():
+    """
+    Memeriksa apakah pengguna yang sedang login memiliki peran 'admin'.
+    Jika pengguna tidak memiliki peran 'admin', mengembalikan respons JSON dengan pesan kesalahan dan status 403 (Forbidden).
+    Returns:
+    - None jika pengguna memiliki peran 'admin'
+    - Respons JSON dengan pesan kesalahan dan status 403 jika pengguna tidak memiliki peran 'admin'
+    """
     login_check = check_login()
     if login_check:
         return login_check
@@ -46,6 +60,11 @@ def check_admin():
 
 @app.route('/')
 def index():
+    """
+    Halaman utama aplikasi. Memeriksa apakah pengguna sudah login.
+    Jika sudah login, menampilkan halaman utama dengan informasi pengguna.
+    Jika belum login, mengarahkan pengguna ke halaman login.
+    """
     auth_check = check_login()
     if auth_check:
         return auth_check
@@ -53,6 +72,12 @@ def index():
 
 @app.route("/login", methods=['GET', 'POST'])
 def login():
+    """
+    Halaman login aplikasi. Menangani permintaan GET dan POST.
+    - GET: Menampilkan halaman login.
+    - POST: Memverifikasi kredensial pengguna. Jika valid, menghasilkan token dan menyimpannya di cookie, lalu mengarahkan ke halaman utama.
+    Jika kredensial tidak valid, menampilkan pesan kesalahan.
+    """
     if request.method == 'POST':
         username = request.form['username']
         password = request.form['password']
@@ -71,6 +96,10 @@ def login():
 
 @app.route('/logout')
 def logout():
+    """
+    Halaman logout aplikasi. Menghapus token dari cookie dan menghapus sesi dari database.
+    Setelah logout, mengarahkan pengguna ke halaman login.
+    """
     flash('Logout berhasil!', 'success')
     token = request.cookies.get('token')
     if token:
@@ -81,6 +110,11 @@ def logout():
 
 @app.route('/api/products', methods=['GET'])
 def get_products():
+    """
+    Mengambil daftar produk dari database. Memeriksa apakah pengguna sudah login.
+    Jika sudah login, mengembalikan daftar produk dalam format JSON.
+    Jika belum login, mengarahkan pengguna ke halaman login.
+    """
     auth_check = check_login()
     if auth_check:
         return auth_check
@@ -98,6 +132,9 @@ def get_products():
 
 @app.route('/api/products/<int:product_id>', methods=['GET'])
 def get_product(product_id):
+    """
+    Mengambil detail produk berdasarkan ID dari database. Memeriksa apakah pengguna sudah login.
+    """
     found_product = None
     for product in MONGO_COLLECTION_PRODUCT:
         if product['_id'] == product_id:
@@ -111,6 +148,11 @@ def get_product(product_id):
 
 @app.route('/api/products', methods=['POST'])
 def add_product():
+    """
+    Menambahkan produk baru ke database. Memeriksa apakah pengguna sudah login dan memiliki peran 'admin'.
+    Jika pengguna tidak memiliki peran 'admin', mengembalikan respons JSON dengan pesan kesalahan dan status 403 (Forbidden).
+    Jika pengguna memiliki peran 'admin', menambahkan produk baru ke database dan mengembalikan detail produk yang ditambahkan dalam format JSON.
+    """
     admin_check = check_admin()
     if admin_check:
         return admin_check()
@@ -141,7 +183,11 @@ def add_product():
 
 @app.route('/api/products/<int:product_id>', methods=['PUT'])
 def update_product(product_id):
- 
+    """
+    Memperbarui detail produk berdasarkan ID di database. Memeriksa apakah pengguna sudah login dan memiliki peran 'admin'.
+    Jika pengguna tidak memiliki peran 'admin', mengembalikan respons JSON dengan pesan kesalahan dan status 403 (Forbidden).
+    Jika pengguna memiliki peran 'admin', memperbarui detail produk di database dan mengembalikan detail produk yang diperbarui dalam format JSON.
+    """
     found_product = None
     for product in products:
         if product['id'] == product_id:
@@ -161,8 +207,13 @@ def update_product(product_id):
 
 @app.route('/api/products/<int:product_id>', methods=['DELETE'])
 def delete_product(product_id):
-    global products
+    """
+    Menghapus produk berdasarkan ID dari database. Memeriksa apakah pengguna sudah login dan memiliki peran 'admin'.
+    Jika pengguna tidak memiliki peran 'admin', mengembalikan respons JSON dengan pesan kesalahan dan status 403 (Forbidden).
+    Jika pengguna memiliki peran 'admin', menghapus produk dari database dan mengembalikan pesan konfirmasi dalam format JSON.
+    """
     
+    global products
     
     new_products = []
     for product in products:
@@ -175,6 +226,11 @@ def delete_product(product_id):
 
 @app.route('/api/products/<int:product_id>/stock', methods=['PATCH'])
 def update_stock(product_id):
+    """
+    Memperbarui stok produk berdasarkan ID di database. Memeriksa apakah pengguna sudah login dan memiliki peran 'admin'.
+    Jika pengguna tidak memiliki peran 'admin', mengembalikan respons JSON dengan pesan kesalahan dan status 403 (Forbidden).
+    Jika pengguna memiliki peran 'admin', memperbarui stok produk di database dan mengembalikan detail produk yang diperbarui dalam format JSON.
+    """
     data = request.get_json()
     action = data.get('action')
     quantity = int(data.get('quantity', 1))
