@@ -155,7 +155,6 @@
         e.preventDefault();
         
         const form = e.target;
-        // Ambil value dari hidden input 'product_key'
         const productKey = form.product_key.value; 
         
         const formData = {
@@ -170,7 +169,6 @@
         let url = API_URL_BASE;
         let method = 'POST';
 
-        // Jika productKey ada isinya, berarti ini EDIT (PUT)
         if (productKey) {
             url += `/${productKey}`;
             method = 'PUT';
@@ -209,12 +207,8 @@
             }
             const product = await response.json();
             
-            // Isi data ke form
             document.getElementById('kode_produk').value = product.kode_produk;
-            
-            // PENTING: Isi hidden input agar logika Update jalan
             document.getElementById('product_key').value = product.kode_produk; 
-            
             document.getElementById('nama_produk').value = product.nama_produk;
             document.getElementById('kategori').value = product.kategori;
             document.getElementById('unit').value = product.unit;
@@ -253,7 +247,6 @@
 
     function resetForm() {
         document.getElementById('productForm').reset();
-        // Reset hidden input
         document.getElementById('product_key').value = ''; 
         document.getElementById('kode_produk').value = ''; 
         document.getElementById('productModalLabel').innerText = 'Add New Product';

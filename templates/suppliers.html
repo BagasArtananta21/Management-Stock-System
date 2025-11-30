@@ -121,13 +121,12 @@
         });
     }
 
-    // --- PERBAIKAN LOGIKA ---
     async function handleFormSubmit(e) {
         e.preventDefault();
         
         const form = e.target;
         const supplierCodeInput = form.kode_supplier;
-        const isEditMode = supplierCodeInput.readOnly; // Cek apakah 'kode_supplier' readonly
+        const isEditMode = supplierCodeInput.readOnly; 
         
         const formData = {
             nama_supplier: form.nama_supplier.value,
@@ -139,11 +138,11 @@
         let url = API_URL_BASE;
         let method = 'POST';
 
-        if (isEditMode) { // Mode EDIT
-            url += `/${supplierCodeInput.value}`; // Kirim 'kode_supplier' di URL
+        if (isEditMode) { 
+            url += `/${supplierCodeInput.value}`; 
             method = 'PUT';
-        } else { // Mode CREATE
-            formData.kode_supplier = supplierCodeInput.value; // Tambahkan 'kode_supplier' ke body
+        } else { 
+            formData.kode_supplier = supplierCodeInput.value; 
         }
 
         try {
@@ -166,14 +165,11 @@
         }
     }
 
-    // --- PERBAIKAN LOGIKA ---
     async function editSupplier(supplier) {
         resetForm(); 
         
-        // HANYA isi field 'kode_supplier' dan buat readonly
         document.getElementById('kode_supplier').value = supplier.kode_supplier;
         document.getElementById('kode_supplier').readOnly = true;
-        
         document.getElementById('nama_supplier').value = supplier.nama_supplier;
         document.getElementById('contact_person').value = supplier.contact_person;
         document.getElementById('phone').value = supplier.phone;
@@ -183,7 +179,6 @@
         new bootstrap.Modal(document.getElementById('supplierModal')).show();
     }
 
-    // --- Fungsi Delete (Sudah Benar) ---
     async function deleteSupplier(supplierCode, supplierName) { 
         if (!confirm(`Anda yakin ingin menghapus supplier ${supplierName}?`)) {
             return;
@@ -204,10 +199,8 @@
         }
     }
 
-    // --- PERBAIKAN LOGIKA ---
     function resetForm() {
         document.getElementById('supplierForm').reset();
-        // Hapus 'supplier_id' karena sudah tidak dipakai
         document.getElementById('kode_supplier').value = ''; 
         document.getElementById('kode_supplier').readOnly = false; // Pastikan bisa diisi
         document.getElementById('supplierModalLabel').innerText = 'Add New Supplier';

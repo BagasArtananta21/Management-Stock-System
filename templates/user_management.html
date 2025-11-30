@@ -109,7 +109,6 @@
             url.searchParams.append('search', searchValue);
         }
         
-        // 3. Fetch menggunakan URL yang sudah difilter
         fetch(url)
             .then(response => response.json())
             .then(users => {
@@ -216,10 +215,8 @@
             document.getElementById('username').value = user.username;
             document.getElementById('username').readOnly = true; 
             document.getElementById('role').value = user.role;
-            
             document.getElementById('password').value = '';
             document.getElementById('passwordHelp').style.display = 'block';
-            
             document.getElementById('addUserModalLabel').innerText = 'Edit User';
             
             new bootstrap.Modal(document.getElementById('addUserModal')).show();
@@ -249,7 +246,6 @@
         }
     }
 
-    // 6. Fungsi untuk membersihkan modal
     function resetForm() {
         document.getElementById('userForm').reset();
         document.getElementById('user_id').value = '';

@@ -4,7 +4,6 @@ from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTIO
 import datetime 
 import random
 import string
-from common.session_manager import SessionManager
 from common.sanitize import validate_input
 
 product_bp = Blueprint('product_bp', __name__)

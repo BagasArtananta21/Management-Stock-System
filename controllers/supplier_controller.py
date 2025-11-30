@@ -2,7 +2,6 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash,
 from common.mongo_connection import MongoConnection
 from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_SUPPLIER
 import datetime 
-from common.session_manager import SessionManager
 from common.sanitize import validate_input
 
 supplier_bp = Blueprint('supplier_bp', __name__)
@@ -83,7 +82,7 @@ def api_update_supplier(kode_supplier):
     try:
         raw_data = request.json
         data = validate_input(raw_data, strict_fields=['kode_supplier', 'phone'])
-        
+
         query = {'kode_supplier': kode_supplier}
         
         update_fields = {

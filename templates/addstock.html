@@ -121,7 +121,6 @@
             .catch(error => console.error('Error loading logs:', error));
     }
 
-    // 3. Edit Log (Update)
     async function editLog(logId, oldQuantity) {
         const newQuantity = prompt(`Masukkan jumlah baru (Lama: ${oldQuantity}):`, oldQuantity);
 
@@ -133,7 +132,7 @@
             return;
         }
 
-        if (newQuantityNum === oldQuantity) return; // Tidak ada perubahan
+        if (newQuantityNum === oldQuantity) return; 
 
         try {
             const response = await fetch(API_UPDATE_URL + logId, {

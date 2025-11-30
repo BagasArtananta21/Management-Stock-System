@@ -39,36 +39,24 @@ def check_login_before_request():
     """
     Fungsi ini akan berjalan OTOMATIS sebelum setiap request ke halaman manapun.
     """
-    # 1. Daftar halaman yang BOLEH diakses tanpa login
     allowed_routes = ['login', 'static']
-    
-    # Jika user mencoba akses login atau file static (css/js/img), biarkan lewat
     if request.endpoint and any(route in request.endpoint for route in allowed_routes):
         return None
 
-    # 2. Cek apakah ada token di cookie
     token = request.cookies.get('token')
     if not token:
-        # Jika tidak ada token, tendang ke login
         return redirect(url_for('login'))
     
-    # 3. CEK KE DATABASE (Validasi Token)
-    # Ini akan mengecek apakah token ada di DB dan apakah sudah expired
     session_data = session_manager.verify_token(token)
     
     if not session_data:
-        # JIKA TOKEN TIDAK VALID (Dihapus dari DB atau Expired)
         flash('Sesi Anda telah berakhir atau tidak valid. Silakan login kembali.', 'error')
         response = make_response(redirect(url_for('login')))
-        # Hapus cookie yang tidak valid
         response.set_cookie('token', '', expires=0)
         return response
     
-    # 4. Jika Valid, simpan info user ke session Flask sementara
     session['user_id'] = session_data.get('username')
     session['role'] = session_data.get('role')
-    
-    # Lanjut ke halaman yang dituju...
     return None
 
 @app.route('/')

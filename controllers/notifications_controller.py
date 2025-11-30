@@ -28,7 +28,6 @@ def api_get_notifications():
     if notifications is None:
         notifications = []
 
-    # Konversi data untuk JSON (wajib)
     for n in notifications:
         n['_id'] = str(n['_id'])
         if n.get('created_at'):

@@ -1,8 +1,7 @@
 from flask import Blueprint, render_template, jsonify, request, redirect, url_for, flash, session
 from common.mongo_connection import MongoConnection
-from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_AUTH_DATABASE, MONGO_COLLECTION_PRODUCT, MONGO_COLLECTION_USER, MONGO_COLLECTION_SALES, MONGO_COLLECTION_NOTIFICATIONS
+from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_PRODUCT, MONGO_COLLECTION_SALES, MONGO_COLLECTION_NOTIFICATIONS
 import datetime
-from common.session_manager import SessionManager
 from common.sanitize import sanitize_strict
 
 sales_bp = Blueprint('sales_bp', __name__)

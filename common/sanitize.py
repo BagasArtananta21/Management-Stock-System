@@ -14,7 +14,7 @@ def sanitize_strict(text):
 
 def sanitize_text(text):
     """
-    Digunakan untuk Nama Lengkap, Alamat, Deskripsi.
+    Digunakan untuk Nama Lengkap, Alamat, Deskripsi, etc.
     Mengizinkan spasi, TAPI menghapus script berbahaya.
     """
     if not isinstance(text, str):
@@ -29,7 +29,7 @@ def sanitize_text(text):
 def validate_input(data, strict_fields=[]):
     """
     Membersihkan seluruh dictionary.
-    strict_fields: list nama field yang harus dibersihkan secara KETAT.
+    strict_fields: list nama field yang harus dibersihkan secara KETAT (sanitize_strict).
     """
     cleaned_data = {}
     for key, value in data.items():

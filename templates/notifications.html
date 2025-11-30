@@ -13,8 +13,6 @@
 
 {% block modal %}
 <script>
-    // --- PERBAIKAN DI SINI ---
-    // 1. Definisikan KEDUA URL API
     const API_GET_URL = '{{ url_for("notifications_bp.api_get_notifications") }}';
     const API_MARK_READ_URL = '{{ url_for("notifications_bp.api_mark_all_as_read") }}';
 
@@ -22,15 +20,12 @@
         loadNotifications();
     });
 
-    // 2. Fungsi untuk mengambil data dari API
     function loadNotifications() {
         fetch(API_GET_URL)
             .then(response => response.json())
             .then(notifications => {
-                // 3. Tampilkan notifikasi (yang mungkin masih kuning)
                 displayNotifications(notifications);
                 
-                // 4. SETELAH ditampilkan, panggil API kedua untuk menandainya
                 markNotificationsAsRead();
             })
             .catch(error => {
@@ -40,7 +35,6 @@
             });
     }
 
-    // 3. Fungsi untuk menampilkan data (Tidak berubah)
     function displayNotifications(notifications) {
         const list = document.getElementById('notificationList');
         list.innerHTML = ''; 
@@ -58,7 +52,6 @@
         }
 
         notifications.forEach(notification => {
-            // Ini sekarang akan menampilkan 'false' (kuning) di kunjungan pertama
             const itemClass = notification.is_read ? 'list-group-item-light' : 'list-group-item-warning';
             
             const createdDate = new Date(notification.created_at).toLocaleString('id-ID', {
@@ -86,7 +79,6 @@
         });
     }
 
-    // 4. FUNGSI BARU untuk memanggil API 'mark-read'
     function markNotificationsAsRead() {
         fetch(API_MARK_READ_URL, {
             method: 'POST',
@@ -95,7 +87,7 @@
         .then(response => response.json())
         .then(data => {
             if (data.message) {
-                console.log(data.message); // Cetak "Semua notifikasi ditandai dibaca" di console
+                console.log(data.message); 
             }
         })
         .catch(error => console.error('Error marking notifications as read:', error));

@@ -54,13 +54,12 @@
         document.getElementById('formPenjualan').addEventListener('submit', handleSaleSubmit);
     });
 
-    // --- 1. Fungsi STOK KELUAR ---
     async function handleSaleSubmit(e) {
         e.preventDefault();
         const form = e.target;
         
         const formData = {
-            product_code: form.product_code.value, // Ini sekarang berisi 'kode_produk'
+            product_code: form.product_code.value, 
             stock_keluar: form.stock_keluar.value
         };
 
@@ -84,7 +83,6 @@
         }
     }
 
-    // --- 2. Fungsi MEMUAT RIWAYAT PENJUALAN ---
     function loadSalesHistory() {
         fetch(API_SALES_HISTORY_URL)
             .then(response => response.json())
@@ -114,8 +112,6 @@
             .catch(error => console.error('Error loading sales history:', error));
     }
 
-    // --- 3. Fungsi EDIT SALE (Sudah Benar) ---
-    // Fungsi ini SUDAH BENAR menggunakan 'sale._id'
     async function editSale(saleId, oldQuantity) {
         const newQuantity = prompt(`Masukkan jumlah baru untuk penjualan ini (jumlah lama: ${oldQuantity}):`, oldQuantity);
 

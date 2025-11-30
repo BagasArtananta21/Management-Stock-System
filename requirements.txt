@@ -4,3 +4,4 @@ eventlet
 pymongo
 pyJwt
 bcrypt
+bleach
