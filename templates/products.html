@@ -1,0 +1,262 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card p-3 shadow-sm border-0">
+  
+  <div class="d-flex flex-column flex-lg-row justify-content-lg-between align-items-lg-center mb-3 gap-3">
+    <input type="text" class="form-control" id="searchInput" placeholder="Search products...">
+    <button class="btn btn-primary w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#productModal" onclick="resetForm()">
+      + Add Product
+    </button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Kode Produk</th>
+          <th>Nama Produk</th>
+          <th>Kategori</th>
+          <th>Supplier</th>
+          <th>Current Stock</th>
+          <th>Warning Stock</th>
+          <th>Harga Jual</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="productsTableBody">
+        <tr>
+          <td colspan="8" class="text-center">Loading Data...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block modal %}
+<div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="productModalLabel">Add New Product</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <form id="productForm">
+        <div class="modal-body">
+          <input type="hidden" id="product_key" name="product_key">
+
+          <div class="mb-3">
+            <label for="kode_produk" class="form-label">Kode Produk</label>
+            <input type="text" class="form-control bg-light" id="kode_produk" name="kode_produk" readonly placeholder="Otomatis (Auto-generated)">
+          </div>
+
+          <div class="mb-3">
+            <label for="nama_produk" class="form-label">Nama Produk</label>
+            <input type="text" class="form-control" id="nama_produk" name="nama_produk" required>
+          </div>
+          <div class="mb-3">
+            <label for="kategori" class="form-label">Kategori</label>
+            <input type="text" class="form-control" id="kategori" name="kategori" required>
+          </div>
+          <div class="row">
+            <div class="col-6 mb-3">
+              <label for="unit" class="form-label">Unit (pcs, kg, etc)</label>
+              <input type="text" class="form-control" id="unit" name="unit" required>
+            </div>
+            <div class="col-6 mb-3">
+              <label for="warning_stock" class="form-label">Warning Stock</label>
+              <input type="number" class="form-control" id="warning_stock" name="warning_stock" required>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label for="harga_jual" class="form-label">Harga Jual (Rp)</label>
+            <input type="number" class="form-control" id="harga_jual" name="harga_jual" step="100" required>
+          </div>
+
+          <div class="mb-3">
+            <label for="supplier_code" class="form-label">Supplier</label>
+            <select class="form-select" id="supplier_code" name="supplier_code">
+              <option value="">-- Pilih Supplier (Opsional) --</option>
+              {% for s in suppliers %}
+                <option value="{{ s.kode_supplier }}">{{ s.nama_supplier }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-primary">Save Product</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+    const API_URL_BASE = '{{ url_for("product_bp.get_products") }}api/products';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadProducts();
+        document.getElementById('productForm').addEventListener('submit', handleFormSubmit);
+        
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput) {
+            searchInput.addEventListener('input', loadProducts);
+        }
+    });
+
+    function loadProducts() {
+        const searchInput = document.getElementById('searchInput');
+        const searchValue = searchInput ? searchInput.value : '';
+        
+        let url = new URL(API_URL_BASE, window.location.origin);
+        if (searchValue) {
+            url.searchParams.append('search', searchValue);
+        }
+
+        fetch(url)
+            .then(response => response.json())
+            .then(products => displayProducts(products))
+            .catch(error => console.error('Error loading products:', error));
+    }
+
+    function displayProducts(products) {
+        const tbody = document.getElementById('productsTableBody');
+        tbody.innerHTML = '';
+        
+        if (!products || products.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center">Tidak ada data produk.</td></tr>';
+            return;
+        }
+
+        products.forEach(product => {
+            const row = document.createElement('tr');
+            const hargaJual = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(product.harga_jual);
+
+            row.innerHTML = `
+                <td>${product.kode_produk}</td>
+                <td>${product.nama_produk}</td>
+                <td>${product.kategori}</td>
+                <td>${product.supplier_name || 'N/A'}</td>
+                <td>${product.current_stock} ${product.unit}</td>
+                <td>${product.warning_stock} ${product.unit}</td>
+                <td>${hargaJual}</td>
+                <td>
+                    <button onclick='editProduct("${product.kode_produk}")' class="btn btn-sm btn-outline-secondary">✏️</button>
+                    <button onclick='deleteProduct("${product.kode_produk}", "${product.nama_produk}")' class="btn btn-sm btn-outline-danger">🗑️</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    async function handleFormSubmit(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        // Ambil value dari hidden input 'product_key'
+        const productKey = form.product_key.value; 
+        
+        const formData = {
+            nama_produk: form.nama_produk.value,
+            kategori: form.kategori.value,
+            unit: form.unit.value,
+            warning_stock: form.warning_stock.value,
+            harga_jual: form.harga_jual.value,
+            supplier_code: form.supplier_code.value 
+        };
+
+        let url = API_URL_BASE;
+        let method = 'POST';
+
+        // Jika productKey ada isinya, berarti ini EDIT (PUT)
+        if (productKey) {
+            url += `/${productKey}`;
+            method = 'PUT';
+        }
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+            
+            if (response.ok) {
+                alert(result.message);
+                loadProducts();
+                bootstrap.Modal.getInstance(document.getElementById('productModal')).hide();
+                resetForm();
+            } else {
+                alert('Gagal: ' + (result.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error submitting form:', error);
+        }
+    }
+
+    async function editProduct(kodeProduk) {
+        resetForm();
+        
+        try {
+            const response = await fetch(`${API_URL_BASE}/${kodeProduk}`);
+            if (!response.ok) {
+                alert('Gagal mengambil data produk.');
+                return;
+            }
+            const product = await response.json();
+            
+            // Isi data ke form
+            document.getElementById('kode_produk').value = product.kode_produk;
+            
+            // PENTING: Isi hidden input agar logika Update jalan
+            document.getElementById('product_key').value = product.kode_produk; 
+            
+            document.getElementById('nama_produk').value = product.nama_produk;
+            document.getElementById('kategori').value = product.kategori;
+            document.getElementById('unit').value = product.unit;
+            document.getElementById('warning_stock').value = product.warning_stock;
+            document.getElementById('harga_jual').value = product.harga_jual;
+            document.getElementById('supplier_code').value = product.supplier_code || '';
+            
+            document.getElementById('productModalLabel').innerText = 'Edit Product';
+            new bootstrap.Modal(document.getElementById('productModal')).show();
+            
+        } catch (error) {
+            console.error('Error fetching product for edit:', error);
+        }
+    }
+
+    async function deleteProduct(kodeProduk, productName) { 
+        if (!confirm(`Anda yakin ingin menghapus produk ${productName}?`)) {
+            return;
+        }
+        try {
+            const response = await fetch(`${API_URL_BASE}/${kodeProduk}`, { 
+                method: 'DELETE'
+            });
+            
+            const result = await response.json();
+            if (response.ok) {
+                alert(result.message);
+                loadProducts(); 
+            } else {
+                alert('Gagal: ' + (result.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error deleting product:', error);
+        }
+    }
+
+    function resetForm() {
+        document.getElementById('productForm').reset();
+        // Reset hidden input
+        document.getElementById('product_key').value = ''; 
+        document.getElementById('kode_produk').value = ''; 
+        document.getElementById('productModalLabel').innerText = 'Add New Product';
+    }
+</script>
+{% endblock %}

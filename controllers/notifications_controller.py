@@ -1,0 +1,52 @@
+from flask import Blueprint, request, jsonify, session, redirect, url_for, flash, render_template
+from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_NOTIFICATIONS
+from common.mongo_connection import MongoConnection
+
+notifications_bp = Blueprint('notifications_bp', __name__)
+
+mongo = MongoConnection(
+    connection_string=MONGO_CONNECTION_STRING,
+    db_name=MONGO_DATABASE_NAME
+)
+
+@notifications_bp.route('/', methods=['GET'])
+def notifications_page():
+    if session.get('role').lower() != 'admin':
+        flash('Akses ditolak: hanya admin.', 'error')
+        return redirect(url_for('index'))
+    
+    return render_template('notifications.html', title="Notifications", active='notifications')
+
+@notifications_bp.route('/api/notifications', methods=['GET'])
+def api_get_notifications():
+    if session.get('role').lower() != 'admin':
+        return jsonify({"error": "Akses ditolak: hanya admin"}), 403
+    
+    result = mongo.find(MONGO_COLLECTION_NOTIFICATIONS, {}, multi=True, sort=[('created_at', -1)])
+    
+    notifications = result.get('data')
+    if notifications is None:
+        notifications = []
+
+    # Konversi data untuk JSON (wajib)
+    for n in notifications:
+        n['_id'] = str(n['_id'])
+        if n.get('created_at'):
+            n['created_at'] = n['created_at'].isoformat()
+        if n.get('product_id'):
+            n['product_id'] = str(n['product_id'])
+    
+    return jsonify(notifications)
+
+@notifications_bp.route('/api/notifications/mark-read', methods=['POST'])
+def api_mark_all_as_read():
+    if session.get('role').lower() != 'admin':
+        return jsonify({"error": "Akses ditolak: hanya admin"}), 403
+
+    try:
+        query = {'is_read': False}
+        update = {'$set': {'is_read': True}}
+        mongo.update(MONGO_COLLECTION_NOTIFICATIONS, query, update, multi=True)
+        return jsonify({"message": "Semua notifikasi ditandai dibaca"}), 200
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400

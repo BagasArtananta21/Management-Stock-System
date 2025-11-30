@@ -1,0 +1,157 @@
+{% extends "operatorLayout.html" %}
+{% block content %}
+
+<div class="card p-3 p-md-4 shadow-sm border-0">
+  <h5 class="mb-3">Formulir Tambah Stok (Barang Masuk)</h5>
+  <form id="formAddStock">
+    <div class="mb-3">
+      <label for="kode_produk" class="form-label">Pilih Produk</label>
+      <select class="form-select" id="kode_produk" name="kode_produk" required>
+        <option value="">-- Pilih Produk --</option>
+        {% for p in products %}
+          <option value="{{ p.kode_produk }}">{{ p.nama_produk }} (Stok: {{ p.current_stock }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    
+    <div class="mb-3">
+      <label for="stock_masuk" class="form-label">Jumlah Masuk</label>
+      <input type="number" class="form-control" id="stock_masuk" name="stock_masuk" min="1" required>
+    </div>
+    
+    <button type="submit" class="btn btn-success">Simpan Stok</button>
+  </form>
+</div>
+
+<div class="card p-3 shadow-sm border-0 mt-4">
+    <h5 class="mb-3">Riwayat Barang Masuk</h5>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Kode Produk</th>
+                    <th>Nama Produk</th>
+                    <th>Jumlah Masuk</th>
+                    <th>Operator</th>
+                    <th>Aksi</th>
+                </tr>
+            </thead>
+            <tbody id="tabelAddStockLog">
+                <tr><td colspan="6" class="text-center">Memuat data...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block modal %}
+<script>
+    // URL API
+    const API_ADD_STOCK_URL = '{{ url_for("addstock_bp.api_add_stock") }}';
+    const API_LOG_URL = '{{ url_for("addstock_bp.api_get_add_stock_log") }}';
+    // URL dasar untuk update (ID ditambahkan nanti)
+    const API_UPDATE_URL = '{{ url_for("addstock_bp.api_update_add_stock", log_id="") }}';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStockLogs();
+        document.getElementById('formAddStock').addEventListener('submit', handleAddStockSubmit);
+    });
+
+    // 1. Submit Form (Tambah Stok)
+    async function handleAddStockSubmit(e) {
+        e.preventDefault();
+        const form = e.target;
+        
+        const formData = {
+            kode_produk: form.kode_produk.value,
+            stock_masuk: form.stock_masuk.value
+        };
+
+        try {
+            const response = await fetch(API_ADD_STOCK_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+            alert(result.message || result.error);
+
+            if (response.ok) {
+                location.reload(); // Refresh untuk update stok di dropdown & tabel
+            }
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Terjadi error. Cek console.');
+        }
+    }
+
+    // 2. Load Tabel Log
+    function loadStockLogs() {
+        fetch(API_LOG_URL)
+            .then(response => response.json())
+            .then(logs => {
+                const tbody = document.getElementById('tabelAddStockLog');
+                tbody.innerHTML = '';
+                
+                if (logs.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center">Belum ada riwayat.</td></tr>';
+                    return;
+                }
+
+                logs.forEach(log => {
+                    const row = document.createElement('tr');
+                    const logDate = new Date(log.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+                    
+                    row.innerHTML = `
+                        <td>${logDate}</td>
+                        <td>${log.kode_produk}</td>
+                        <td>${log.nama_produk}</td>
+                        <td>${log.jumlah_masuk}</td>
+                        <td>${log.operator_id}</td>
+                        <td>
+                            <button onclick='editLog("${log._id}", ${log.jumlah_masuk})' class="btn btn-sm btn-outline-secondary">✏️</button>
+                        </td>
+                    `;
+                    tbody.appendChild(row);
+                });
+            })
+            .catch(error => console.error('Error loading logs:', error));
+    }
+
+    // 3. Edit Log (Update)
+    async function editLog(logId, oldQuantity) {
+        const newQuantity = prompt(`Masukkan jumlah baru (Lama: ${oldQuantity}):`, oldQuantity);
+
+        if (newQuantity === null || newQuantity === "") return; 
+
+        const newQuantityNum = parseInt(newQuantity);
+        if (isNaN(newQuantityNum) || newQuantityNum <= 0) {
+            alert("Jumlah tidak valid.");
+            return;
+        }
+
+        if (newQuantityNum === oldQuantity) return; // Tidak ada perubahan
+
+        try {
+            const response = await fetch(API_UPDATE_URL + logId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 'jumlah_masuk': newQuantityNum })
+            });
+
+            const result = await response.json();
+            alert(result.message || result.error);
+
+            if (response.ok) {
+                location.reload();
+            }
+        } catch (error) {
+            console.error('Error updating log:', error);
+            alert('Terjadi error. Cek console.');
+        }
+    }
+</script>
+{% endblock %}

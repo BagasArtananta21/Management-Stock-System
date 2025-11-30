@@ -1,0 +1,216 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card p-3 shadow-sm border-0">
+  
+  <div class="d-flex flex-column flex-lg-row justify-content-lg-between align-items-lg-center mb-3 gap-3">
+    <input type="text" class="form-control" id="searchInput" placeholder="Search suppliers...">
+    <button class="btn btn-primary w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#supplierModal" onclick="resetForm()">
+      + Add Supplier
+    </button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>Kode Supplier</th> 
+          <th>Nama Supplier</th>
+          <th>Kontak Person</th>
+          <th>Telepon</th>
+          <th>Alamat</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="suppliersTableBody">
+        <tr>
+          <td colspan="6" class="text-center">Loading data...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block modal %}
+<div class="modal fade" id="supplierModal" tabindex="-1" aria-labelledby="supplierModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="supplierModalLabel">Add New Supplier</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <form id="supplierForm">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label for="kode_supplier" class="form-label">Kode Supplier</label>
+            <input type="text" class="form-control" id="kode_supplier" name="kode_supplier" required> 
+            <div class="form-text">Wajib diisi saat menambah. Tidak bisa diubah.</div>
+          </div>
+
+          <div class="mb-3">
+            <label for="nama_supplier" class="form-label">Nama Supplier</label>
+            <input type="text" class="form-control" id="nama_supplier" name="nama_supplier" required>
+          </div>
+          <div class="mb-3">
+            <label for="contact_person" class="form-label">Kontak Person</label>
+            <input type="text" class="form-control" id="contact_person" name="contact_person" required>
+          </div>
+          <div class="mb-3">
+            <label for="phone" class="form-label">Telepon</label>
+            <input type="tel" class="form-control" id="phone" name="phone" required>
+          </div>
+          <div class="mb-3">
+            <label for="alamat" class="form-label">Alamat</label>
+            <textarea class="form-control" id="alamat" name="alamat" rows="3"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-primary">Save Supplier</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+    const API_URL_BASE = '{{ url_for("supplier_bp.get_suppliers") }}api/suppliers';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSuppliers();
+        document.getElementById('supplierForm').addEventListener('submit', handleFormSubmit);
+        document.getElementById('searchInput').addEventListener('input', loadSuppliers);
+    });
+
+    function loadSuppliers() {
+        const searchQuery = document.getElementById('searchInput').value;
+        let url = API_URL_BASE;
+        if (searchQuery) {
+            url += `?search=${encodeURIComponent(searchQuery)}`;
+        }
+        fetch(url)
+            .then(response => response.json())
+            .then(suppliers => displaySuppliers(suppliers))
+            .catch(error => console.error('Error loading suppliers:', error));
+    }
+
+    function displaySuppliers(suppliers) {
+        const tbody = document.getElementById('suppliersTableBody');
+        tbody.innerHTML = '';
+        
+        if (suppliers.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center">Tidak ada data supplier.</td></tr>';
+            return;
+        }
+
+        suppliers.forEach(supplier => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${supplier.kode_supplier}</td> 
+                <td>${supplier.nama_supplier}</td>
+                <td>${supplier.contact_person}</td>
+                <td>${supplier.phone}</td>
+                <td>${supplier.alamat}</td>
+                <td>
+                    <button onclick='editSupplier(${JSON.stringify(supplier)})' class="btn btn-sm btn-outline-secondary">✏️</button>
+                    <button onclick='deleteSupplier("${supplier.kode_supplier}", "${supplier.nama_supplier}")' class="btn btn-sm btn-outline-danger">🗑️</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    // --- PERBAIKAN LOGIKA ---
+    async function handleFormSubmit(e) {
+        e.preventDefault();
+        
+        const form = e.target;
+        const supplierCodeInput = form.kode_supplier;
+        const isEditMode = supplierCodeInput.readOnly; // Cek apakah 'kode_supplier' readonly
+        
+        const formData = {
+            nama_supplier: form.nama_supplier.value,
+            contact_person: form.contact_person.value,
+            phone: form.phone.value,
+            alamat: form.alamat.value
+        };
+
+        let url = API_URL_BASE;
+        let method = 'POST';
+
+        if (isEditMode) { // Mode EDIT
+            url += `/${supplierCodeInput.value}`; // Kirim 'kode_supplier' di URL
+            method = 'PUT';
+        } else { // Mode CREATE
+            formData.kode_supplier = supplierCodeInput.value; // Tambahkan 'kode_supplier' ke body
+        }
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            
+            if (response.ok) {
+                loadSuppliers();
+                bootstrap.Modal.getInstance(document.getElementById('supplierModal')).hide();
+                resetForm();
+            } else {
+                const result = await response.json();
+                alert('Gagal: ' + (result.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error submitting form:', error);
+        }
+    }
+
+    // --- PERBAIKAN LOGIKA ---
+    async function editSupplier(supplier) {
+        resetForm(); 
+        
+        // HANYA isi field 'kode_supplier' dan buat readonly
+        document.getElementById('kode_supplier').value = supplier.kode_supplier;
+        document.getElementById('kode_supplier').readOnly = true;
+        
+        document.getElementById('nama_supplier').value = supplier.nama_supplier;
+        document.getElementById('contact_person').value = supplier.contact_person;
+        document.getElementById('phone').value = supplier.phone;
+        document.getElementById('alamat').value = supplier.alamat;
+        
+        document.getElementById('supplierModalLabel').innerText = 'Edit Supplier';
+        new bootstrap.Modal(document.getElementById('supplierModal')).show();
+    }
+
+    // --- Fungsi Delete (Sudah Benar) ---
+    async function deleteSupplier(supplierCode, supplierName) { 
+        if (!confirm(`Anda yakin ingin menghapus supplier ${supplierName}?`)) {
+            return;
+        }
+        try {
+            const response = await fetch(`${API_URL_BASE}/${supplierCode}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.ok) {
+                loadSuppliers(); 
+            } else {
+                const result = await response.json();
+                console.error('Gagal:', result.error);
+            }
+        } catch (error) {
+            console.error('Error deleting supplier:', error);
+        }
+    }
+
+    // --- PERBAIKAN LOGIKA ---
+    function resetForm() {
+        document.getElementById('supplierForm').reset();
+        // Hapus 'supplier_id' karena sudah tidak dipakai
+        document.getElementById('kode_supplier').value = ''; 
+        document.getElementById('kode_supplier').readOnly = false; // Pastikan bisa diisi
+        document.getElementById('supplierModalLabel').innerText = 'Add New Supplier';
+    }
+</script>
+{% endblock %}

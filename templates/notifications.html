@@ -1,0 +1,104 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<div class="card p-3 p-md-4 shadow-sm border-0">
+  <h4 class="mb-4">Riwayat Notifikasi</h4>
+  <div class="list-group" id="notificationList">
+    <div class="list-group-item text-center">
+      Memuat notifikasi...
+    </div>
+  </div>
+</div>
+{% endblock content %}
+
+{% block modal %}
+<script>
+    // --- PERBAIKAN DI SINI ---
+    // 1. Definisikan KEDUA URL API
+    const API_GET_URL = '{{ url_for("notifications_bp.api_get_notifications") }}';
+    const API_MARK_READ_URL = '{{ url_for("notifications_bp.api_mark_all_as_read") }}';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadNotifications();
+    });
+
+    // 2. Fungsi untuk mengambil data dari API
+    function loadNotifications() {
+        fetch(API_GET_URL)
+            .then(response => response.json())
+            .then(notifications => {
+                // 3. Tampilkan notifikasi (yang mungkin masih kuning)
+                displayNotifications(notifications);
+                
+                // 4. SETELAH ditampilkan, panggil API kedua untuk menandainya
+                markNotificationsAsRead();
+            })
+            .catch(error => {
+                console.error('Error loading notifications:', error);
+                const list = document.getElementById('notificationList');
+                list.innerHTML = '<div class="alert alert-danger">Gagal memuat notifikasi.</div>';
+            });
+    }
+
+    // 3. Fungsi untuk menampilkan data (Tidak berubah)
+    function displayNotifications(notifications) {
+        const list = document.getElementById('notificationList');
+        list.innerHTML = ''; 
+
+        if (notifications.length === 0) {
+            list.innerHTML = `
+                <div class="alert alert-success d-flex align-items-center" role="alert">
+                    <i class="bi bi-check-circle-fill me-3"></i>
+                    <div>
+                        <strong>Aman!</strong> Tidak ada notifikasi stok menipis untuk saat ini.
+                    </div>
+                </div>
+            `;
+            return;
+        }
+
+        notifications.forEach(notification => {
+            // Ini sekarang akan menampilkan 'false' (kuning) di kunjungan pertama
+            const itemClass = notification.is_read ? 'list-group-item-light' : 'list-group-item-warning';
+            
+            const createdDate = new Date(notification.created_at).toLocaleString('id-ID', {
+                dateStyle: 'medium', 
+                timeStyle: 'short'
+            });
+
+            const div = document.createElement('div');
+            div.className = `list-group-item list-group-item-action ${itemClass} mb-2 border-0 rounded shadow-sm`;
+            
+            div.innerHTML = `
+                <div class="d-flex w-100 align-items-center">
+                    <h3 class="mb-0 me-3">
+                        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                    </h3>
+                    <div class="flex-grow-1">
+                        <p class="mb-1 fw-semibold">${notification.message}</p>
+                        <small class="text-muted">${createdDate}</small>
+                    </div>
+                    ${!notification.is_read ? '<span class="badge bg-danger rounded-pill ms-auto">Baru</span>' : ''}
+                </div>
+            `;
+            
+            list.appendChild(div);
+        });
+    }
+
+    // 4. FUNGSI BARU untuk memanggil API 'mark-read'
+    function markNotificationsAsRead() {
+        fetch(API_MARK_READ_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.message) {
+                console.log(data.message); // Cetak "Semua notifikasi ditandai dibaca" di console
+            }
+        })
+        .catch(error => console.error('Error marking notifications as read:', error));
+    }
+</script>
+{% endblock modal %}

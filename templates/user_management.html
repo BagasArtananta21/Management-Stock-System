@@ -1,0 +1,262 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="card p-3 shadow-sm border-0">
+  
+  <div class="d-flex flex-column flex-lg-row justify-content-lg-between align-items-lg-center mb-3 gap-3">
+    <div class="d-flex flex-column flex-sm-row gap-2">
+      <input type="text" class="form-control" id="searchInput" placeholder="Search users...">
+      <select class="form-select" id="roleFilter">
+        <option value="">All Roles</option>
+        {% for role in ['admin', 'operator'] %}
+          <option value="{{ role }}">{{ role|capitalize }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button class="btn btn-primary w-100 w-lg-auto" data-bs-toggle="modal" data-bs-target="#addUserModal" onclick="resetForm()">
+      + Add User
+    </button>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table align-middle">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Name</th>
+          <th>Role</th>
+          <th>Created Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="usersTableBody">
+        <tr>
+          <td colspan="5" class="text-center">Loading data...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block modal %}
+<div class="modal fade" id="addUserModal" tabindex="-1" aria-labelledby="addUserModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="addUserModalLabel">Add New User</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      
+      <form id="userForm">
+        <div class="modal-body">
+          <input type="hidden" id="user_id" name="user_id">
+
+          <div class="mb-3">
+            <label for="name" class="form-label">Name</label>
+            <input type="text" class="form-control" id="name" name="name" required>
+          </div>
+          <div class="mb-3">
+            <label for="username" class="form-label">Username</label>
+            <input type="text" class="form-control" id="username" name="username" 
+                   required
+                   pattern="[a-zA-Z0-9_-]+"
+                   title="Username hanya boleh huruf, angka, '_' dan '-'.">
+          </div>
+          <div class="mb-3">
+            <label for="password" class="form-label">Password</label>
+            <input type="password" class="form-control" id="password" name="password">
+            <div class="form-text" id="passwordHelp">Kosongkan jika tidak ingin mengubah password (saat edit).</div>
+          </div>
+          <div class="mb-3">
+            <label for="role" class="form-label">Role</label>
+            <select class="form-select" id="role" name="role" required>
+              <option value="">Choose role...</option>
+              <option value="admin">Admin</option>
+              <option value="operator">Operator</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+          <button type="submit" class="btn btn-primary">Save User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+    const API_URL_BASE = '{{ url_for("user_bp.get_users") }}api/users';
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadUsers(); // Panggil fungsi untuk memuat data
+        document.getElementById('userForm').addEventListener('submit', handleFormSubmit);
+        document.getElementById('searchInput').addEventListener('input', loadUsers);
+        document.getElementById('roleFilter').addEventListener('change', loadUsers);
+    });
+
+    function loadUsers() {
+
+        const roleValue = document.getElementById('roleFilter').value;
+        const searchValue = document.getElementById('searchInput').value;
+        
+        let url = new URL(API_URL_BASE, window.location.origin);
+        if (roleValue) {
+            url.searchParams.append('role', roleValue);
+        }
+
+        if (searchValue) {
+            url.searchParams.append('search', searchValue);
+        }
+        
+        // 3. Fetch menggunakan URL yang sudah difilter
+        fetch(url)
+            .then(response => response.json())
+            .then(users => {
+                displayUsers(users); // Kirim ke fungsi display
+            })
+            .catch(error => console.error('Error loading users:', error));
+    }
+
+    function displayUsers(users) {
+        const tbody = document.getElementById('usersTableBody');
+        tbody.innerHTML = ''; 
+        
+        if (users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="5" class="text-center">Tidak ada data user.</td></tr>';
+            return;
+        }
+
+        users.forEach(user => {
+            const row = document.createElement('tr');
+            
+            const createdDate = new Date(user.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+            
+            let roleBadge = '';
+            if (user.role.toLowerCase() === 'admin') {
+                roleBadge = '<span class="badge bg-danger">Admin</span>';
+            } else {
+                roleBadge = '<span class="badge bg-primary">Operator</span>';
+            }
+
+            row.innerHTML = `
+                <td>${user.username}</td>
+                <td>${user.name}</td>
+                <td>${roleBadge}</td>
+                <td>${createdDate}</td>
+                <td>
+                    <button onclick='editUser("${user._id}")' class="btn btn-sm btn-outline-secondary">✏️</button>
+                    <button onclick='deleteUser("${user._id}", "${user.username}")' class="btn btn-sm btn-outline-danger">🗑️</button>
+                </td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    async function handleFormSubmit(e) {
+        e.preventDefault(); 
+        
+        const form = e.target;
+        const userId = form.user_id.value; 
+        
+        const formData = {
+            name: form.name.value,
+            username: form.username.value,
+            role: form.role.value,
+            password: form.password.value
+        };
+
+        let url = API_URL_BASE;
+        let method = 'POST';
+
+        if (userId) {
+            url += `/${userId}`;
+            method = 'PUT';
+            delete formData.username; 
+        } else {
+            if (!formData.password) {
+                alert('Password wajib diisi untuk user baru.');
+                return;
+            }
+        }
+
+        try {
+            const response = await fetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+
+            if (response.ok) {
+                loadUsers(); 
+                bootstrap.Modal.getInstance(document.getElementById('addUserModal')).hide(); 
+                resetForm();
+            } else {
+                alert('Gagal menyimpan data: ' + (result.error || 'Unknown error'));
+            }
+        } catch (error) {
+            console.error('Error submitting form:', error);
+        }
+    }
+
+    async function editUser(userId) {
+        try {
+            const response = await fetch(`${API_URL_BASE}/${userId}`);
+            if (!response.ok) {
+                alert('Gagal mengambil data user.');
+                return;
+            }
+            
+            const user = await response.json();
+            
+            document.getElementById('user_id').value = user._id;
+            document.getElementById('name').value = user.name;
+            document.getElementById('username').value = user.username;
+            document.getElementById('username').readOnly = true; 
+            document.getElementById('role').value = user.role;
+            
+            document.getElementById('password').value = '';
+            document.getElementById('passwordHelp').style.display = 'block';
+            
+            document.getElementById('addUserModalLabel').innerText = 'Edit User';
+            
+            new bootstrap.Modal(document.getElementById('addUserModal')).show();
+
+        } catch (error) {
+            console.error('Error fetching user for edit:', error);
+        }
+    }
+
+    async function deleteUser(userId, username) {
+        if (!confirm(`Anda yakin ingin menghapus user ${username}?`)) {
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_URL_BASE}/${userId}`, {
+                method: 'DELETE'
+            });
+
+            if (response.ok) {
+                loadUsers(); 
+            } else {
+                alert('Gagal menghapus user.');
+            }
+        } catch (error) {
+            console.error('Error deleting user:', error);
+        }
+    }
+
+    // 6. Fungsi untuk membersihkan modal
+    function resetForm() {
+        document.getElementById('userForm').reset();
+        document.getElementById('user_id').value = '';
+        document.getElementById('username').readOnly = false;
+        document.getElementById('addUserModalLabel').innerText = 'Add New User';
+        document.getElementById('passwordHelp').style.display = 'none';
+    }
+
+</script>
+{% endblock %}

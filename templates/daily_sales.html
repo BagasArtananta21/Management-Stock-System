@@ -1,0 +1,155 @@
+{% extends "operatorLayout.html" %}
+{% block content %}
+
+<div class="card p-3 p-md-4 shadow-sm border-0">
+  <h5 class="mb-3">Formulir Stok Keluar (Penjualan)</h5>
+  <form id="formPenjualan">
+    <div class="mb-3">
+      <label for="product_code" class="form-label">Pilih Produk</label>
+      <select class="form-select" id="product_code" name="product_code" required>
+        <option value="">-- Pilih Produk --</option>
+        {% for p in products %}
+          <option value="{{ p.kode_produk }}">{{ p.nama_produk }} (Stok Saat Ini: {{ p.current_stock }})</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="mb-3">
+      <label for="stock_keluar" class="form-label">Jumlah Keluar</label>
+      <input type="number" class="form-control" id="stock_keluar" name="stock_keluar" min="1" required>
+    </div>
+    <button type="submit" class="btn btn-warning">Catat Penjualan</button>
+  </form>
+</div>
+
+<div class="card p-3 shadow-sm border-0 mt-4">
+    <h5 class="mb-3">Riwayat Penjualan Terakhir</h5>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead>
+                <tr>
+                    <th>Tanggal</th>
+                    <th>Nama Produk</th>
+                    <th>Jumlah Keluar</th>
+                    <th>Dicatat Oleh</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tabelRiwayatPenjualan">
+                <tr><td colspan="5" class="text-center">Memuat riwayat...</td></tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block modal %}
+<script>
+    const API_RECORD_SALE_URL = '{{ url_for("sales_bp.api_record_sale") }}';
+    const API_SALES_HISTORY_URL = '{{ url_for("sales_bp.api_get_sales_history") }}';
+    const API_UPDATE_SALE_URL = '{{ url_for("sales_bp.api_update_sale", sale_id="") }}'; 
+
+    document.addEventListener('DOMContentLoaded', function() {
+        loadSalesHistory();
+        document.getElementById('formPenjualan').addEventListener('submit', handleSaleSubmit);
+    });
+
+    // --- 1. Fungsi STOK KELUAR ---
+    async function handleSaleSubmit(e) {
+        e.preventDefault();
+        const form = e.target;
+        
+        const formData = {
+            product_code: form.product_code.value, // Ini sekarang berisi 'kode_produk'
+            stock_keluar: form.stock_keluar.value
+        };
+
+        try {
+            const response = await fetch(API_RECORD_SALE_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(formData)
+            });
+            
+            const result = await response.json();
+            alert(result.message || result.error);
+
+            if (response.ok) {
+                location.reload(); 
+            }
+            
+        } catch (error) {
+            console.error('Error:', error);
+            alert('Terjadi error. Cek console.');
+        }
+    }
+
+    // --- 2. Fungsi MEMUAT RIWAYAT PENJUALAN ---
+    function loadSalesHistory() {
+        fetch(API_SALES_HISTORY_URL)
+            .then(response => response.json())
+            .then(sales => {
+                const tbody = document.getElementById('tabelRiwayatPenjualan');
+                tbody.innerHTML = '';
+                
+                if (sales.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center">Belum ada riwayat penjualan.</td></tr>';
+                    return;
+                }
+
+                sales.forEach(sale => {
+                    const row = document.createElement('tr');
+                    const saleDate = new Date(sale.created_at).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' });
+                    row.innerHTML = `
+                        <td>${saleDate}</td>
+                        <td>${sale.nama_produk}</td>
+                        <td>${sale.jumlah_keluar}</td>
+                        <td>${sale.operator_id}</td>
+                        <td>
+                            <button onclick='editSale("${sale._id}", ${sale.jumlah_keluar})' class="btn btn-sm btn-outline-secondary">✏️</button>
+                        </td> `;
+                    tbody.appendChild(row);
+                });
+            })
+            .catch(error => console.error('Error loading sales history:', error));
+    }
+
+    // --- 3. Fungsi EDIT SALE (Sudah Benar) ---
+    // Fungsi ini SUDAH BENAR menggunakan 'sale._id'
+    async function editSale(saleId, oldQuantity) {
+        const newQuantity = prompt(`Masukkan jumlah baru untuk penjualan ini (jumlah lama: ${oldQuantity}):`, oldQuantity);
+
+        if (newQuantity === null || newQuantity === "") {
+            return; 
+        }
+
+        const newQuantityNum = parseInt(newQuantity);
+        if (isNaN(newQuantityNum) || newQuantityNum <= 0) {
+            alert("Jumlah tidak valid. Harap masukkan angka lebih dari 0.");
+            return;
+        }
+
+        if (newQuantityNum === oldQuantity) {
+            return; // Tidak ada perubahan
+        }
+
+        try {
+            const response = await fetch(API_UPDATE_SALE_URL + saleId, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 'jumlah_keluar': newQuantityNum })
+            });
+
+            const result = await response.json();
+            alert(result.message || result.error);
+
+            if (response.ok) {
+                location.reload(); 
+            }
+        } catch (error) {
+            console.error('Error updating sale:', error);
+            alert('Terjadi error. Cek console.');
+        }
+    }
+</script>
+{% endblock %}

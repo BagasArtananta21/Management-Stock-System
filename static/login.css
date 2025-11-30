@@ -1,0 +1,23 @@
+/* Ambil font Inter dari Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+body {
+    font-family: "Inter", sans-serif;
+    background-color: #f6f7f9;
+}
+
+.btn-login {
+    background-color: #2f6f6f;
+    color: #fff;
+    transition: background 0.3s ease;
+}
+
+.btn-login:hover {
+    background-color: #265e5e; 
+    color: #fff;
+}
+
+.app-name {
+    color: #1e4d4f;
+    font-weight: 700;
+}

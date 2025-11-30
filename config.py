@@ -1,11 +1,15 @@
-"""Configuration settings untuk menyimpang global variable yang bisa diakses dari file atau modul py"""
+"""Configuration settings untuk menyimpan global variabel yang bisa diakses dari file atau modul"""
 
-#warehouse
+#Dashboard/stock management
 MONGO_CONNECTION_STRING = "mongodb+srv://672023163:bagas@kapita-selekta.fco6lhl.mongodb.net/?retryWrites=true&w=majority&appName=Kapita-Selekta"
-MONGO_DATABASE_NAME = "Kapita"
-MONGO_COLLECTION_PRODUCT = "Product"
+MONGO_DATABASE_NAME = "ProjectKapita"
+MONGO_COLLECTION_PRODUCT = "Master_Products"
+MONGO_COLLECTION_SUPPLIER = "Master_Supplier"
+MONGO_COLLECTION_SALES = "Sales"
+MONGO_COLLECTION_NOTIFICATIONS = "Notifications"
+MONGO_COLLECTION_ADDSTOCKLOG = "Add_Stock_Log"
 
-#auth
-MONGO_AUTH_DATABASE = "auth_db"
-MONGO_COLLECTION_USERS = "users"
-MONGO_COLLECTION_SESSIONS = "sessions"
+MONGO_AUTH_DATABASE = "Users_Auth"
+MONGO_COLLECTION_USER = "Users"
+MONGO_COLLECTION_SESSIONS = "Session"
+
