@@ -14,15 +14,17 @@ def sanitize_strict(text):
 
 def sanitize_text(text):
     """
-    Digunakan untuk Nama Lengkap, Alamat, Deskripsi, etc.
-    Mengizinkan spasi, TAPI menghapus script berbahaya.
+    Digunakan untuk Nama Lengkap, Alamat, Deskripsi.
+    1. Menghapus tag HTML (Anti-XSS).
+    2. Menghapus SEMUA karakter $ dan . di awal string (Anti-NoSQL).
+    3. Menghapus karakter $ di mana saja (karena jarang ada nama orang pakai $).
     """
     if not isinstance(text, str):
         return str(text)
 
     clean_text = bleach.clean(text, tags=[], strip=True)
-    if clean_text.startswith('$') or clean_text.startswith('.'):
-        clean_text = clean_text[1:]
+    clean_text = clean_text.replace('$', '')
+    clean_text = clean_text.lstrip('.')
         
     return clean_text.strip()
 

@@ -55,10 +55,14 @@ def api_create_supplier():
         data = validate_input(raw_data, strict_fields=['kode_supplier', 'phone'])
         new_supplier_code = data['kode_supplier']
         
-        check_duplicate = mongo.find(MONGO_COLLECTION_SUPPLIER, {'kode_supplier': new_supplier_code})
-        if check_duplicate.get('data'):
+        check_existing_code = mongo.find(MONGO_COLLECTION_SUPPLIER, {'kode_supplier': new_supplier_code})
+        if check_existing_code.get('data'):
             return jsonify({"error": f"Kode Supplier '{new_supplier_code}' sudah ada."}), 400
-            
+        
+        check_existing_name = mongo.find(MONGO_COLLECTION_SUPPLIER, {'nama_supplier': data['nama_supplier']})
+        if check_existing_name.get('data'):
+            return jsonify({"error": f"Nama Supplier '{data['nama_supplier']}' sudah ada."}), 400
+
         new_supplier = {
             'kode_supplier': new_supplier_code,
             'nama_supplier': data['nama_supplier'], 
@@ -85,6 +89,10 @@ def api_update_supplier(kode_supplier):
 
         query = {'kode_supplier': kode_supplier}
         
+        check_existing_name = mongo.find(MONGO_COLLECTION_SUPPLIER, {'nama_supplier': data['nama_supplier']})
+        if check_existing_name.get('data'):
+            return jsonify({"error": f"Nama Supplier '{data['nama_supplier']}' sudah ada."}), 400
+
         update_fields = {
             'nama_supplier': data['nama_supplier'], 
             'contact_person': data['contact_person'],

@@ -40,7 +40,11 @@ def api_get_all_products():
     query = {}
     search_query = request.args.get('search')
     if search_query:
-        query['nama_produk'] = {'$regex': search_query, '$options': 'i'}
+        query['$or'] = [
+            {'nama_produk': {'$regex': search_query, '$options': 'i'}},
+            {'kode_produk': {'$regex': search_query, '$options': 'i'}},
+            {'kategori': {'$regex': search_query, '$options': 'i'}}
+        ]
 
     result = mongo.find(MONGO_COLLECTION_PRODUCT, query, multi=True)
     products = result.get('data') or []
@@ -86,6 +90,10 @@ def api_create_product():
         except ValueError:
             return jsonify({"error": "Harga jual dan warning stock harus berupa angka"}), 400
 
+        check_existing = mongo.find(MONGO_COLLECTION_PRODUCT, {'nama_produk': data['nama_produk']})
+        if check_existing.get('data'):
+            return jsonify({"error": f"Nama produk '{data['nama_produk']}' sudah ada."}), 400
+        
         new_product = {
             'kode_produk': generate_id(),
             'nama_produk': data['nama_produk'],
@@ -118,6 +126,10 @@ def api_update_product(kode_produk):
             return jsonify({"error": "Harga jual dan warning stock harus berupa angka"}), 400
 
         query = {'kode_produk': kode_produk} 
+
+        check_existing = mongo.find(MONGO_COLLECTION_PRODUCT, {'nama_produk': data['nama_produk']})
+        if check_existing.get('data'):
+            return jsonify({"error": f"Nama produk '{data['nama_produk']}' sudah ada."}), 400
         
         update_fields = {
             'nama_produk': data['nama_produk'],

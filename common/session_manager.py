@@ -16,7 +16,7 @@ class SessionManager:
         payload = {
             "username": username,
             "role": role,
-            'exp': now + timedelta(seconds=6),
+            'exp': now + timedelta(hours=6),
             'iat': now
         }
         token = jwt.encode(payload, self.secret_key, algorithm="HS256")
