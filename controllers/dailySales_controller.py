@@ -1,3 +1,12 @@
+"""
+Module blueprint Flask untuk mengelola Daily Sales (Stock Out).
+fungsi:
+-daily_sales
+-api_record_sale
+-api_get_sales_history
+-api_update_sale
+"""
+
 from flask import Blueprint, render_template, jsonify, request, redirect, url_for, flash, session
 from common.mongo_connection import MongoConnection
 from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_PRODUCT, MONGO_COLLECTION_SALES, MONGO_COLLECTION_NOTIFICATIONS
@@ -13,6 +22,11 @@ mongo = MongoConnection(
 
 @sales_bp.route('/', methods=['GET'])
 def daily_sales():
+    """
+    Halaman untuk mencatat Daily Sales (Stock Out).
+    akses : operator
+    returns: render_template ('daily_sales.html')
+    """
     if 'user_id' not in session or session.get('role').lower() != 'operator':
         flash('Akses ditolak. Silakan login.', 'error')
         return redirect(url_for('login'))
@@ -28,6 +42,18 @@ def daily_sales():
 
 @sales_bp.route('/api/record-sale', methods=['POST'])
 def api_record_sale():
+    """
+    Fungsi API untuk mencatat penjualan produk.
+    akses : hanya operator yang bisa mengakses.
+    requests:
+    - product_code (str): kode produk yang dijual
+    - stock_keluar (int): jumlah produk yang dijual
+    returns:
+    401 jika akses ditolak
+    400 jika stok tidak mencukupi atau data tidak valid
+    404 jika produk tidak ditemukan
+    201 jika penjualan berhasil dicatat
+    """
     if 'user_id' not in session or session.get('role').lower() != 'operator':
         return jsonify({"error": "Akses ditolak"}), 401
     
@@ -79,7 +105,13 @@ def api_record_sale():
 
 @sales_bp.route('/api/sales-history', methods=['GET'])
 def api_get_sales_history():
-    if 'user_id' not in session:
+    """
+    Fungsi API untuk menampilkan log penjualan.
+    akses : operator
+    returns:
+    401 jika akses ditolak
+    """
+    if 'user_id' not in session or session.get('role').lower() != 'operator':
         return jsonify({"error": "Akses ditolak"}), 401
     
     result = mongo.find(MONGO_COLLECTION_SALES, {}, multi=True, limit=50, sort=[('created_at', -1)])
@@ -97,6 +129,16 @@ def api_get_sales_history():
 
 @sales_bp.route('/api/sales-history/<string:sale_id>', methods=['PUT'])
 def api_update_sale(sale_id):
+    """
+    Fungsi API untuk memperbarui data penjualan.
+    akses : operator
+    requests: jumlah_keluar (int): jumlah produk yang dijual
+    returns:
+    401 jika akses ditolak
+    400 jika stok 0 atau data tidak valid
+    404 jika data penjualan tidak ditemukan
+    200 jika data berhasil diperbarui
+    """
     if 'user_id' not in session or session.get('role').lower() != 'operator':
         return jsonify({"error": "Akses ditolak"}), 401
     

@@ -11,7 +11,12 @@ mongo = MongoConnection(
 
 @notifications_bp.route('/', methods=['GET'])
 def notifications_page():
-    if session.get('role').lower() != 'admin':
+    """
+    Fungsi untuk menampilkan halaman notifikasi.
+    akses : admin
+    returns: render_template('notifications.html')
+    """
+    if not 'user_id' not in session or session.get('role').lower() != 'admin':
         flash('Akses ditolak: hanya admin.', 'error')
         return redirect(url_for('index'))
     
@@ -19,8 +24,14 @@ def notifications_page():
 
 @notifications_bp.route('/api/notifications', methods=['GET'])
 def api_get_notifications():
-    if session.get('role').lower() != 'admin':
-        return jsonify({"error": "Akses ditolak: hanya admin"}), 403
+    """
+    Fungsi API untuk mendapatkan semua notifikasi.
+    akses : admin
+    returns:
+    401 jika akses ditolak
+    """
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
+        return jsonify({"error": "Akses ditolak: hanya admin"}), 401
     
     result = mongo.find(MONGO_COLLECTION_NOTIFICATIONS, {}, multi=True, sort=[('created_at', -1)])
     
@@ -35,12 +46,20 @@ def api_get_notifications():
         if n.get('product_id'):
             n['product_id'] = str(n['product_id'])
     
-    return jsonify(notifications)
+    return jsonify(notifications) 
 
 @notifications_bp.route('/api/notifications/mark-read', methods=['POST'])
 def api_mark_all_as_read():
-    if session.get('role').lower() != 'admin':
-        return jsonify({"error": "Akses ditolak: hanya admin"}), 403
+    """
+    Fungsi API untuk menandai semua notifikasi sebagai sudah dibaca.
+    akses : admin
+    returns:
+    401 jika akses ditolak
+    200 jika berhasil
+    400 jika ada kesalahan    
+    """
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
+        return jsonify({"error": "Akses ditolak: hanya admin"}), 401
 
     try:
         query = {'is_read': False}

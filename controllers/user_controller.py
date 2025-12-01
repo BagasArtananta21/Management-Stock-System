@@ -1,3 +1,14 @@
+"""
+Module blueprint Flask untuk mengelola User.
+fungsi:
+-get_users
+-api_get_all_users
+-api_get_one_user
+-api_create_user
+-api_update_user
+-api_delete_user
+"""
+
 from flask import Blueprint, flash, render_template, request, redirect, url_for, session, jsonify
 from common.mongo_connection import MongoConnection
 from config import MONGO_CONNECTION_STRING, MONGO_AUTH_DATABASE, MONGO_COLLECTION_USER
@@ -13,6 +24,11 @@ auth_mongo = MongoConnection(
 
 @user_bp.route('/', methods=['GET'])
 def get_users():
+    """
+    Fungsi untuk menampilkan halaman manajemen user.
+    akses : admin
+    returns: render_template('user_management.html')
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
         flash('Akses ditolak. Hanya Admin.', 'error')
         return redirect(url_for('login'))
@@ -21,6 +37,15 @@ def get_users():
 
 @user_bp.route('/api/users', methods=['GET'])
 def api_get_all_users():
+    """
+    Fungsi API untuk mendapatkan dan menampilkan semua data user.
+    akses : admin
+    requests:
+    - role (str, optional): filter berdasarkan role user
+    - search (str, optional): query pencarian untuk username atau name
+    returns:
+    401 jika akses ditolak
+    """
     if 'user_id' not in session:
         return jsonify({"error": "Akses ditolak"}), 401
     
@@ -51,6 +76,16 @@ def api_get_all_users():
 
 @user_bp.route('/api/users/<string:user_id>', methods=['GET'])
 def api_get_one_user(user_id):
+    """
+    Fungsi API untuk mendapatkan dan menampilkan satu data user berdasarkan user_id.
+    akses : admin
+    requests:
+    - _id (ObjectId): ID user yang akan diambil datanya
+    returns:
+    401 jika akses ditolak
+    404 jika user tidak ditemukan
+    400 jika ada kesalahan
+    """
     if 'user_id' not in session:
         return jsonify({"error": "Akses ditolak"}), 401
     
@@ -69,8 +104,21 @@ def api_get_one_user(user_id):
 
 @user_bp.route('/api/users', methods=['POST'])
 def api_create_user():
+    """
+    Fungsi API untuk membuat user baru.
+    akses : admin
+    requests:
+    - username (str): username user
+    - password (str): password user
+    - name (str): nama user
+    - role (str): role user (admin/operator)
+    returns:
+    401 jika akses ditolak
+    400 jika data tidak valid atau username sudah ada
+    200 jika user berhasil dibuat
+    """
     from app import bcrypt  
-    if 'user_id' not in session:
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
         return jsonify({"error": "Akses ditolak"}), 401
         
     try:
@@ -100,7 +148,7 @@ def api_create_user():
         }
         
         auth_mongo.insert(MONGO_COLLECTION_USER, new_user)
-        return jsonify({"message": "User berhasil ditambahkan"}), 201
+        return jsonify({"message": "User berhasil ditambahkan"}), 200
         
         
     except Exception as e:
@@ -108,8 +156,21 @@ def api_create_user():
 
 @user_bp.route('/api/users/<string:user_id>', methods=['PUT'])
 def api_update_user(user_id):
+    """
+    Fungsi API untuk mengupdate data user.
+    akses : admin
+    requests:
+    - username (str): username user
+    - password (str, optional): password user
+    - name (str): nama user
+    - role (str): role user (admin/operator)
+    returns:
+    401 jika akses ditolak
+    400 jika data tidak valid atau username sudah ada
+    200 jika user berhasil di-update
+    """
     from app import bcrypt
-    if 'user_id' not in session:
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
         return jsonify({"error": "Akses ditolak"}), 401
         
     try:
@@ -136,7 +197,17 @@ def api_update_user(user_id):
 
 @user_bp.route('/api/users/<string:user_id>', methods=['DELETE'])
 def api_delete_user(user_id):
-    if 'user_id' not in session:
+    """
+    Fungsi API untuk menghapus user.
+    akses : admin
+    requests:
+    - _id (ObjectId): ID user yang akan dihapus
+    returns:
+    401 jika akses ditolak
+    400 jika ada kesalahan
+    200 jika user berhasil dihapus
+    """
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
         return jsonify({"error": "Akses ditolak"}), 401
         
     try:

@@ -113,7 +113,7 @@
                 <td>${supplier.phone}</td>
                 <td>${supplier.alamat}</td>
                 <td>
-                    <button onclick='editSupplier(${JSON.stringify(supplier)})' class="btn btn-sm btn-outline-secondary">✏️</button>
+                    <button onclick='editSupplier("${supplier.kode_supplier}")' class="btn btn-sm btn-outline-secondary">✏️</button>
                     <button onclick='deleteSupplier("${supplier.kode_supplier}", "${supplier.nama_supplier}")' class="btn btn-sm btn-outline-danger">🗑️</button>
                 </td>
             `;
@@ -165,19 +165,34 @@
         }
     }
 
-    async function editSupplier(supplier) {
-        resetForm(); 
+    async function editSupplier(supplierCode) {
+    resetForm(); 
+    
+    try {
+        const response = await fetch(`${API_URL_BASE}/${supplierCode}`);
         
-        document.getElementById('kode_supplier').value = supplier.kode_supplier;
+        if (!response.ok) {
+            const err = await response.json();
+            alert('Gagal mengambil data supplier: ' + (err.error || 'Unknown error'));
+            return;
+        }
+        
+        const supplier = await response.json();
+        
         document.getElementById('kode_supplier').readOnly = true;
-        document.getElementById('nama_supplier').value = supplier.nama_supplier;
+        document.getElementById('kode_supplier').value = supplier.kode_supplier;
+        document.getElementById('nama_supplier').value = supplier.nama_supplier; // Pastikan ID di HTML adalah 'name' (sesuai controller)
         document.getElementById('contact_person').value = supplier.contact_person;
         document.getElementById('phone').value = supplier.phone;
-        document.getElementById('alamat').value = supplier.alamat;
-        
+        document.getElementById('alamat').value = supplier.alamat; // Pastikan ID di HTML adalah 'address'
         document.getElementById('supplierModalLabel').innerText = 'Edit Supplier';
         new bootstrap.Modal(document.getElementById('supplierModal')).show();
+        
+    } catch (error) {
+        console.error('Error fetching supplier for edit:', error);
+        alert('Terjadi kesalahan saat mengambil data.');
     }
+}
 
     async function deleteSupplier(supplierCode, supplierName) { 
         if (!confirm(`Anda yakin ingin menghapus supplier ${supplierName}?`)) {

@@ -1,3 +1,9 @@
+"""
+Module untuk mengelola autentikasi pengguna.
+fungsi:
+-authenticate_user
+"""
+
 from config import MONGO_CONNECTION_STRING, MONGO_AUTH_DATABASE, MONGO_COLLECTION_USER
 from common.mongo_connection import MongoConnection
 import bcrypt
@@ -8,7 +14,14 @@ auth_mongo = MongoConnection(
     db_name=MONGO_AUTH_DATABASE
 )
 
+
 def authenticate_user(username, password):
+    """"
+    Fungsi untuk mengautentikasi pengguna berdasarkan username dan password yang diberikan.
+    args:
+    - username (str): nama pengguna
+    - password (str): kata sandi pengguna
+    """
     safe_username = sanitize_strict(username)
     safe_password = str(password)
 

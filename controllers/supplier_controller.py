@@ -1,3 +1,13 @@
+"""
+Module blueprint Flask untuk mengelola Supplier.
+fungsi:
+-get_suppliers
+-api_get_all_suppliers
+-api_create_supplier
+-api_update_supplier
+-api_delete_supplier
+"""
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from common.mongo_connection import MongoConnection
 from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_SUPPLIER
@@ -12,6 +22,11 @@ mongo = MongoConnection(
 
 @supplier_bp.route('/', methods=['GET'])
 def get_suppliers():
+    """
+    Menampilkan halaman manajemen supplier.
+    akses : admin
+    returns: render_template('suppliers.html')
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
         flash('Akses ditolak: hanya admin.', 'error')
         return redirect(url_for('login'))
@@ -20,7 +35,15 @@ def get_suppliers():
 
 @supplier_bp.route('/api/suppliers', methods=['GET'])
 def api_get_all_suppliers():
-    if 'user_id' not in session:
+    """
+    Fungsi API untuk mendapatkan dan menampilkan semua data supplier.
+    akses : admin
+    requests:
+    - search (str, optional): query pencarian untuk nama_supplier, kode_supplier, atau contact_person
+    returns:
+    401 jika akses ditolak
+    """
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
         return jsonify({"error": "Akses ditolak"}), 401
     
     query={}
@@ -45,10 +68,54 @@ def api_get_all_suppliers():
         
     return jsonify(suppliers)
 
+@supplier_bp.route('/api/suppliers/<string:kode_supplier>', methods=['GET'])
+def api_get_supplier(kode_supplier):
+    """
+    Fungsi API untuk mendapatkan satu data supplier berdasarkan kode_supplier.
+    akses : admin
+    requests:
+    - kode_supplier (str): kode supplier yang akan diambil datanya
+    returns:
+    401 jika akses ditolak
+    404 jika supplier tidak ditemukan
+    200 jika berhasil
+    """
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
+        return jsonify({"error": "Akses ditolak"}), 401
+    
+    try :
+        print( "kode_supplier:", kode_supplier)
+        result = mongo.find(MONGO_COLLECTION_SUPPLIER, {'kode_supplier': kode_supplier})
+        supplier = result.get('data')
+        
+        if supplier :
+            supplier['_id'] = str(supplier['_id'])
+            if supplier.get('created_at'): supplier['created_at'] = supplier['created_at'].isoformat()
+            return jsonify(supplier), 200
+        else :
+            return jsonify({"error": "Supplier tidak ditemukan"}), 404
+    except Exception as e:
+        return jsonify({"error": str(e)}), 400
+    
 @supplier_bp.route('/api/suppliers', methods=['POST'])
 def api_create_supplier():
+    """
+    Fungsi API untuk menambahkan supplier baru.
+    akses : admin
+    requests:
+    - kode_supplier (str): kode supplier
+    - nama_supplier (str): nama supplier
+    - contact_person (str): contact person supplier
+    - phone (str): nomor telepon supplier
+    - alamat (str): alamat supplier
+    - created_at (datetime): tanggal pembuatan
+    returns:
+    401 jika akses ditolak
+    400 jika data tidak valid atau supplier sudah ada
+    200 jika berhasil
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
-        return jsonify({"error": "Hanya admin yang bisa menambah supplier"}), 403
+        return jsonify({"error": "Hanya admin yang bisa menambah supplier"}), 401
         
     try:
         raw_data = request.json
@@ -73,15 +140,30 @@ def api_create_supplier():
         }
         
         mongo.insert(MONGO_COLLECTION_SUPPLIER, new_supplier)
-        return jsonify({"message": "Supplier berhasil ditambahkan"}), 201
+        return jsonify({"message": "Supplier berhasil ditambahkan"}), 200
         
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
 @supplier_bp.route('/api/suppliers/<string:kode_supplier>', methods=['PUT'])
 def api_update_supplier(kode_supplier):
+    """
+    Fungsi API untuk mengupdate data supplier.
+    akses : admin
+    requests:
+    - kode_supplier (str): kode supplier
+    - nama_supplier (str): nama supplier
+    - contact_person (str): contact person supplier
+    - phone (str): nomor telepon supplier
+    - alamat (str): alamat supplier
+    - created_at (datetime): tanggal pembuatan
+    returns:
+    401 jika akses ditolak
+    400 jika data tidak valid atau supplier sudah ada
+    200 jika berhasil
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
-        return jsonify({"error": "Hanya admin yang bisa mengubah supplier"}), 403
+        return jsonify({"error": "Hanya admin yang bisa mengubah supplier"}), 401
         
     try:
         raw_data = request.json
@@ -108,8 +190,18 @@ def api_update_supplier(kode_supplier):
 
 @supplier_bp.route('/api/suppliers/<string:kode_supplier>', methods=['DELETE'])
 def api_delete_supplier(kode_supplier):
+    """
+    Fungsi API untuk menghapus supplier.
+    akses : admin
+    requests:
+    - kode_supplier (str): kode supplier yang akan dihapus
+    returns:
+    401 jika akses ditolak
+    200 jika berhasil
+    400 jika terjadi kesalahan
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
-        return jsonify({"error": "Hanya admin yang bisa menghapus supplier"}), 403
+        return jsonify({"error": "Hanya admin yang bisa menghapus supplier"}), 401
         
     try:
         mongo.delete(MONGO_COLLECTION_SUPPLIER, {'kode_supplier': kode_supplier})

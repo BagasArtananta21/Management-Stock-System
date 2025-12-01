@@ -1,3 +1,12 @@
+"""
+Modul blueprint Flask untuk mengelola penambahan stok produk (Stock In).
+fungsi:
+-add_stock
+-api_add_stock
+-api_get_add_stock_log
+-api_update_add_stock
+"""
+
 from flask import Blueprint, render_template, jsonify, request, redirect, url_for, flash, session
 from common.mongo_connection import MongoConnection
 from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_PRODUCT, MONGO_COLLECTION_ADDSTOCKLOG
@@ -14,6 +23,11 @@ mongo = MongoConnection(
 
 @addstock_bp.route('/', methods=['GET'])
 def add_stock():
+    """
+    Fungsi untuk menampilkan Halaman untuk menambah stok produk (Stock In).\
+    akses : operator
+    returns: render_template ('addstock.html')
+    """
     if 'user_id' not in session or session.get('role').lower() != 'operator':
         flash('Akses ditolak. Silakan login.', 'error')
         return redirect(url_for('login'))
@@ -29,6 +43,18 @@ def add_stock():
 
 @addstock_bp.route('/api/add-stock', methods=['POST'])
 def api_add_stock():
+    """
+    Fungsi API untuk menambah stok untuk produk.
+    akses : operator
+    requests:
+    - kode_produk (str): kode produk yang akan ditambah stoknya
+    - stock_masuk (int): jumlah stok yang akan ditambahkan
+    returns:
+    401 jika akses ditolak
+    400 jika stok tidak mencukupi atau data tidak valid
+    404 jika produk tidak ditemukan
+    200 jika stok berhasil ditambahkan
+    """
     if 'user_id' not in session or session.get('role').lower() != 'operator':
         return jsonify({"error": "Akses ditolak"}), 401
     
@@ -65,8 +91,14 @@ def api_add_stock():
 
 @addstock_bp.route('/api/add-stock-log', methods=['GET'])
 def api_get_add_stock_log():
+    """
+    Fungsi API untuk menampilkan log penambahan stok.
+    akses : operator
+    returns:
+    401 jika akses ditolak
+    """
     if 'user_id' not in session or session.get('role').lower() != 'operator':
-        return jsonify({"error": "Akses ditolak"}), 403
+        return jsonify({"error": "Akses ditolak"}), 401
 
     result = mongo.find(MONGO_COLLECTION_ADDSTOCKLOG, {}, multi=True, limit=50, sort=[('created_at', -1)])
     stock_logs = result.get('data')
@@ -82,8 +114,18 @@ def api_get_add_stock_log():
 
 @addstock_bp.route('/api/add-stock/<string:log_id>', methods=['PUT'])
 def api_update_add_stock(log_id):
+    """
+    Fungsi API untuk memperbarui data log penambahan stok.
+    akses : operator
+    requests: jumlah_masuk (int): jumlah stok yang akan diperbarui
+    returns:
+    401 jika akses ditolak
+    400 jika stok 0 atau data tidak valid
+    404 jika log tidak ditemukan
+    200 jika data berhasil diperbarui
+    """
     if 'user_id' not in session or session.get('role').lower() != 'operator':
-        return jsonify({"error": "Akses ditolak"}), 403
+        return jsonify({"error": "Akses ditolak"}), 401
 
     try:
         data = request.json

@@ -1,10 +1,20 @@
+"""
+Module untuk sanitasi input pengguna.
+fungsi:
+-sanitize_strict
+-sanitize_text
+-validate_input
+"""
+
 import bleach
 import re
 
 def sanitize_strict(text):
     """
-    Digunakan untuk ID, Username, Kode.
+    Digunakan untuk sanitasi input Kode, Username, No Telepon, etc.
     HANYA mengizinkan: Huruf (a-z, A-Z), Angka (0-9), Underscore (_), dan Strip (-).
+    args: text (str): teks yang akan disanitasi
+    returns: safe_text (str): teks yang sudah disanitasi
     """
     if not isinstance(text, str):
         return str(text)
@@ -14,10 +24,12 @@ def sanitize_strict(text):
 
 def sanitize_text(text):
     """
-    Digunakan untuk Nama Lengkap, Alamat, Deskripsi.
+    Digunakan untuk sanitasi input Nama Lengkap, Alamat, Deskripsi, etc.
     1. Menghapus tag HTML (Anti-XSS).
     2. Menghapus SEMUA karakter $ dan . di awal string (Anti-NoSQL).
     3. Menghapus karakter $ di mana saja (karena jarang ada nama orang pakai $).
+    args: text (str): teks yang akan disanitasi
+    returns: clean_text (str): teks yang sudah disanitasi
     """
     if not isinstance(text, str):
         return str(text)
@@ -31,7 +43,11 @@ def sanitize_text(text):
 def validate_input(data, strict_fields=[]):
     """
     Membersihkan seluruh dictionary.
-    strict_fields: list nama field yang harus dibersihkan secara KETAT (sanitize_strict).
+    args:
+    - data (dict): dictionary yang akan dibersihkan
+    - strict_fields (list, optional): list nama field yang harus dibersihkan secara KETAT (sanitize_strict).
+    returns:
+    - cleaned_data (dict): dictionary yang sudah dibersihkan
     """
     cleaned_data = {}
     for key, value in data.items():

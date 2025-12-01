@@ -1,3 +1,15 @@
+"""
+Module blueprint Flask untuk mengelola Products.
+fungsi:
+-generate_id
+-get_products
+-api_get_all_products
+-api_get_one_product
+-api_create_product
+-api_update_product
+-api_delete_product
+"""
+
 from flask import Blueprint, render_template, request, redirect, url_for, flash, session, jsonify
 from common.mongo_connection import MongoConnection
 from config import MONGO_CONNECTION_STRING, MONGO_DATABASE_NAME, MONGO_COLLECTION_PRODUCT, MONGO_COLLECTION_SUPPLIER
@@ -13,12 +25,17 @@ mongo = MongoConnection(
 )
 
 def generate_id(prefix="PRD-", length=5):
+    """Membuat ranodom id unik untuk kode_produk dengan format PRD-XXXXX"""
     chars = string.ascii_uppercase + string.digits
     code = ''.join(random.choices(chars, k=length))
     return f"{prefix}{code}"
 
 @product_bp.route('/', methods=['GET'])
 def get_products():
+    """
+    Menampilkan halaman manajemen produk.
+    akses : admin
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
         flash('Akses ditolak. Hanya Admin.', 'error')
         return redirect(url_for('login'))
@@ -31,6 +48,14 @@ def get_products():
 
 @product_bp.route('/api/products', methods=['GET'])
 def api_get_all_products():
+    """
+    Fungsi Api untuk mendapatkan dan menampilkan semua data produk.
+    akses : admin
+    requests:
+    - search (str, optional): query pencarian untuk nama_produk, kode_produk, atau kategori
+    returns:
+    401 jika akses ditolak
+    """
     if 'user_id' not in session: return jsonify({"error": "Akses ditolak"}), 401
 
     supplier_result = mongo.find(MONGO_COLLECTION_SUPPLIER, {}, multi=True)
@@ -60,7 +85,19 @@ def api_get_all_products():
 
 @product_bp.route('/api/products/<string:kode_produk>', methods=['GET'])
 def api_get_one_product(kode_produk):
-    if 'user_id' not in session: return jsonify({"error": "Akses ditolak"}), 401
+    """
+    Fungsi Api untuk mendapatkan dan menampilkan satu data produk berdasarkan kode_produk.
+    akses : admin
+    requests:
+    - kode_produk (str): kode produk yang akan diambil datanya
+    returns:
+    401 jika akses ditolak
+    404 jika produk tidak ditemukan
+    400 jika ada kesalahan
+    200 jika berhasil
+    """
+    if 'user_id' not in session or session.get('role').lower() != 'admin': 
+        return jsonify({"error": "Akses ditolak"}), 401
     
     try:
         result = mongo.find(MONGO_COLLECTION_PRODUCT, {'kode_produk': kode_produk})
@@ -77,6 +114,25 @@ def api_get_one_product(kode_produk):
 
 @product_bp.route('/api/products', methods=['POST'])
 def api_create_product():
+    """
+    Fungsi API untuk menambahkan produk baru.
+    akses : admin
+    requests:
+    - kode_produk (str): kode produk
+    - nama_produk (str): nama produk
+    - kategori (str): kategori produk
+    - unit (str): satuan produk
+    - harga_jual (float): harga jual produk
+    - supplier_code (str, optional): kode supplier produk
+    - warning_stock (int): batas stok peringatan
+    - current_stock (int): stok saat ini
+    - created_at (datetime): tanggal pembuatan
+    returns:
+    401 jika akses ditolak
+    400 jika data tidak valid atau produk sudah ada
+    200 jika berhasil
+
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
         return jsonify({"error": "Hanya admin yang bisa menambah produk"}), 403
         
@@ -107,12 +163,28 @@ def api_create_product():
         }
         
         mongo.insert(MONGO_COLLECTION_PRODUCT, new_product)
-        return jsonify({"message": "Produk berhasil ditambahkan"}), 201
+        return jsonify({"message": "Produk berhasil ditambahkan"}), 200
     except Exception as e:
         return jsonify({"error": str(e)}), 400
 
 @product_bp.route('/api/products/<string:kode_produk>', methods=['PUT'])
 def api_update_product(kode_produk): 
+    """
+    Fungsi API untuk mengupdate data produk.
+    akses : admin
+    requests:
+    - kode_produk (str): kode produk
+    - nama_produk (str): nama produk
+    - kategori (str): kategori produk
+    - unit (str): satuan produk
+    - harga_jual (float): harga jual produk
+    - supplier_code (str, optional): kode supplier produk
+    - warning_stock (int): batas stok peringatan
+    returns:
+    401 jika akses ditolak
+    400 jika data tidak valid atau produk sudah ada
+    200 jika berhasil
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
         return jsonify({"error": "Akses Ditolak"}), 403
     try:
@@ -146,6 +218,15 @@ def api_update_product(kode_produk):
 
 @product_bp.route('/api/products/<string:kode_produk>', methods=['DELETE'])
 def api_delete_product(kode_produk):
+    """
+    Fungsi API untuk menghapus produk.
+    akses : admin
+    requests:
+    - kode_produk (str): kode produk yang akan dihapus
+    returns:
+    401 jika akses ditolak
+    200 jika berhasil
+    """
     if 'user_id' not in session or session.get('role').lower() != 'admin':
         return jsonify({"error": "Tidak Punya Akses"}), 403
     try:
