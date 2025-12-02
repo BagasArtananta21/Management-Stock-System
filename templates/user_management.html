@@ -89,7 +89,7 @@
     const API_URL_BASE = '{{ url_for("user_bp.get_users") }}api/users';
 
     document.addEventListener('DOMContentLoaded', function() {
-        loadUsers(); // Panggil fungsi untuk memuat data
+        loadUsers(); 
         document.getElementById('userForm').addEventListener('submit', handleFormSubmit);
         document.getElementById('searchInput').addEventListener('input', loadUsers);
         document.getElementById('roleFilter').addEventListener('change', loadUsers);
@@ -112,7 +112,7 @@
         fetch(url)
             .then(response => response.json())
             .then(users => {
-                displayUsers(users); // Kirim ke fungsi display
+                displayUsers(users); 
             })
             .catch(error => console.error('Error loading users:', error));
     }
