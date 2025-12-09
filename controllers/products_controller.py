@@ -198,10 +198,6 @@ def api_update_product(kode_produk):
             return jsonify({"error": "Harga jual dan warning stock harus berupa angka"}), 400
 
         query = {'kode_produk': kode_produk} 
-
-        check_existing = mongo.find(MONGO_COLLECTION_PRODUCT, {'nama_produk': data['nama_produk']})
-        if check_existing.get('data'):
-            return jsonify({"error": f"Nama produk '{data['nama_produk']}' sudah ada."}), 400
         
         update_fields = {
             'nama_produk': data['nama_produk'],

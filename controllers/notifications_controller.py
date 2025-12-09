@@ -16,8 +16,8 @@ def notifications_page():
     akses : admin
     returns: render_template('notifications.html')
     """
-    if not 'user_id' not in session or session.get('role').lower() != 'admin':
-        flash('Akses ditolak: hanya admin.', 'error')
+    if 'user_id' not in session or session.get('role').lower() != 'admin':
+        flash('Akses ditolak: hanya admin.', 'error'), 401
         return redirect(url_for('index'))
     
     return render_template('notifications.html', title="Notifications", active='notifications')

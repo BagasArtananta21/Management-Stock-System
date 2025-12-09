@@ -170,10 +170,6 @@ def api_update_supplier(kode_supplier):
         data = validate_input(raw_data, strict_fields=['kode_supplier', 'phone'])
 
         query = {'kode_supplier': kode_supplier}
-        
-        check_existing_name = mongo.find(MONGO_COLLECTION_SUPPLIER, {'nama_supplier': data['nama_supplier']})
-        if check_existing_name.get('data'):
-            return jsonify({"error": f"Nama Supplier '{data['nama_supplier']}' sudah ada."}), 400
 
         update_fields = {
             'nama_supplier': data['nama_supplier'], 
